@@ -288,6 +288,26 @@ public class MainActivity extends Activity {
                         }));
             }
         }
+        // botão fixo: busca e instala a atualização
+        View upd = Ui.tile(this, "Buscar atualização", Ui.SURFACE2, null, false, 200, 203, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Toast.makeText(MainActivity.this, "Verificando...", Toast.LENGTH_SHORT).show();
+                Updater.check(MainActivity.this, new Updater.Cb() {
+                    @Override
+                    public void done(boolean available) {
+                        if (available) {
+                            updateAvail = true;
+                            Toast.makeText(MainActivity.this, "Atualização encontrada", Toast.LENGTH_SHORT).show();
+                            Updater.install(MainActivity.this);
+                        } else {
+                            Toast.makeText(MainActivity.this, "Você já está na versão mais recente", Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
+            }
+        });
+        row.addView(upd);
         if (fi >= 0 && row.getChildCount() > 0) row.getChildAt(Math.min(fi, row.getChildCount() - 1)).requestFocus();
         if (getCurrentFocus() == null) focusFirst();
     }

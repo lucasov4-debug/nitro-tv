@@ -36,8 +36,9 @@ final class Channels {
             "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_brazil.m3u8",
             "https://iptv-org.github.io/iptv/countries/br.m3u",
     };
-    static final int MAX = 80;
-    private static final int CANDIDATES = 320;
+    private static int cands() {
+        return Perf.lite ? 160 : 320;
+    }
     private static final long RAW_TTL = 12L * 60 * 60 * 1000;
     private static final long ALIVE_TTL = 6L * 60 * 60 * 1000;
     private static final Pattern LOGO = Pattern.compile("tvg-logo=\"([^\"]*)\"");
@@ -77,7 +78,7 @@ final class Channels {
                         List<Item> first = alive.exists() ? readAlive(alive) : new ArrayList<Item>();
                         if (first.isEmpty() && raw.exists()) {
                             first = parse(new String(readAll(new FileInputStream(raw)), "UTF-8"));
-                            first = first.size() > MAX ? new ArrayList<Item>(first.subList(0, MAX)) : first;
+                            first = first.size() > Perf.maxChannels() ? new ArrayList<Item>(first.subList(0, Perf.maxChannels())) : first;
                         }
                         if (!first.isEmpty()) {
                             items = first;
@@ -103,12 +104,12 @@ final class Channels {
                             || System.currentTimeMillis() - alive.lastModified() > ALIVE_TTL;
                     if (aliveStale && raw.exists()) {
                         List<Item> cand = parse(new String(readAll(new FileInputStream(raw)), "UTF-8"));
-                        if (cand.size() > CANDIDATES) cand = new ArrayList<Item>(cand.subList(0, CANDIDATES));
+                        if (cand.size() > cands()) cand = new ArrayList<Item>(cand.subList(0, cands()));
                         List<Item> ok = check(cand);
                         if (!ok.isEmpty()) {
                             rank(ok, 3);
                             sortByRank(ok);
-                            if (ok.size() > MAX) ok = new ArrayList<Item>(ok.subList(0, MAX));
+                            if (ok.size() > Perf.maxChannels()) ok = new ArrayList<Item>(ok.subList(0, Perf.maxChannels()));
                             writeAlive(alive, ok);
                             items = ok;
                         }
@@ -124,7 +125,7 @@ final class Channels {
     // ---------------------------------------------------------------- teste de sinal
 
     private static List<Item> check(final List<Item> cand) throws Exception {
-        ExecutorService ex = Executors.newFixedThreadPool(8);
+        ExecutorService ex = Executors.newFixedThreadPool(Perf.lite ? 3 : 8);
         List<Future<Boolean>> fs = new ArrayList<Future<Boolean>>();
         for (final Item it : cand) {
             fs.add(ex.submit(new Callable<Boolean>() {
@@ -140,7 +141,7 @@ final class Channels {
                 if (fs.get(i).get(40, TimeUnit.SECONDS)) ok.add(cand.get(i));
             } catch (Throwable ignored) {
             }
-            if (ok.size() >= MAX + 20) break;
+            if (ok.size() >= Perf.maxChannels() + 20) break;
         }
         ex.shutdownNow();
         return ok;

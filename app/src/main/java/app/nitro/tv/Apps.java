@@ -54,7 +54,7 @@ final class Apps {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
                 Drawable b = null;
                 try {
-                    b = ri.activityInfo.loadBanner(pm);
+                    if (!Perf.lite) b = ri.activityInfo.loadBanner(pm);
                 } catch (Throwable ignored) {
                 }
                 if (b != null) {

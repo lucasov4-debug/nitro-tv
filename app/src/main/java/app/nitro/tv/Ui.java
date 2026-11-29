@@ -83,6 +83,7 @@ final class Ui {
     }
 
     static void roundClip(View v, final float radiusPx) {
+        if (Perf.lite) return;
         v.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
@@ -95,6 +96,7 @@ final class Ui {
     static final View.OnFocusChangeListener FOCUS = new View.OnFocusChangeListener() {
         @Override
         public void onFocusChange(View v, boolean has) {
+            if (Perf.lite) return; // só o anel de foco; sem animação
             float s = has ? 1.07f : 1f;
             v.animate().scaleX(s).scaleY(s).translationZ(has ? 24f : 0f).setDuration(120).start();
         }

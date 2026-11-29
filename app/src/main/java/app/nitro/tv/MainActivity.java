@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
             {"com.netflix.ninja", "Netflix", "#E50914"},
             {"com.google.android.youtube.tv", "YouTube", "#FF0033"},
             {"com.google.android.youtube.tvunplugged", "YouTube TV", "#FF0033"},
+            {"com.teamsmart.videomanager.tv", "SmartTube", "#E53935"},
             {"com.amazon.amazonvideo.livingroom", "Prime Video", "#00A8E1"},
             {"com.disney.disneyplus", "Disney+", "#113CCF"},
             {"com.globo.globotv", "Globoplay", "#E8344E"},
@@ -115,6 +116,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("nitro", MODE_PRIVATE);
+        Perf.init(this);
         buildUi();
         fillSystem();
         fillTv();
@@ -186,7 +188,7 @@ public class MainActivity extends Activity {
         glowBg.setGradientCenter(0.18f, 0.05f);
         glowBg.setColors(new int[]{glowTint(glowColor), 0x00000000});
         glow.setBackground(glowBg);
-        root.addView(glow, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (!Perf.lite) root.addView(glow, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
@@ -255,7 +257,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
-        sv.getViewTreeObserver().addOnGlobalFocusChangeListener(new ViewTreeObserver.OnGlobalFocusChangeListener() {
+        if (!Perf.lite) sv.getViewTreeObserver().addOnGlobalFocusChangeListener(new ViewTreeObserver.OnGlobalFocusChangeListener() {
             @Override
             public void onGlobalFocusChanged(View oldFocus, View newFocus) {
                 if (newFocus != null && newFocus.getTag() instanceof Integer) setGlow((Integer) newFocus.getTag());
@@ -437,7 +439,8 @@ public class MainActivity extends Activity {
                 }
             }));
         } else {
-            for (int i = 0; i < it.size(); i++) secTv.row.addView(channelTile(it.get(i), i));
+            int n = Math.min(it.size(), Perf.maxChannels());
+            for (int i = 0; i < n; i++) secTv.row.addView(channelTile(it.get(i), i));
         }
         restore(secHero.row, fh);
         restore(secTv.row, fi);
@@ -468,7 +471,7 @@ public class MainActivity extends Activity {
         int pad = Ui.dp(this, 14);
         iv.setPadding(pad, pad, pad, pad);
         panel.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        Logos.load(this, c.logo, iv, ini);
+        if (!Perf.lite) Logos.load(this, c.logo, iv, ini);
         return panel;
     }
 
@@ -567,6 +570,13 @@ public class MainActivity extends Activity {
         ((TextView) ((FrameLayout) r.getChildAt(0)).getChildAt(0)).setTextColor(0xFF0A0F24);
         r.addView(Ui.tile(this, "Configurações", Ui.SURFACE2, null, false, 176, 99, intentClick(Settings.ACTION_SETTINGS)));
         r.addView(Ui.tile(this, "Wi-Fi", Ui.SURFACE2, null, false, 176, 99, intentClick(Settings.ACTION_WIFI_SETTINGS)));
+        r.addView(Ui.tile(this, Perf.lite ? "Modo leve: ligado" : "Modo leve: desligado", Ui.SURFACE2, null, false, 176, 99, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putInt("lite", Perf.lite ? 0 : 1).apply();
+                recreate();
+            }
+        }));
         r.addView(Ui.tile(this, "Buscar atualização", Ui.SURFACE2, null, false, 176, 99, new View.OnClickListener() {
             @Override
             public void onClick(View v) {

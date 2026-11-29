@@ -32,14 +32,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Nitro: tela inicial com um único atalho, o YouTube. */
+/** Nitro: tela inicial com um único atalho, o SmartTube. */
 public class MainActivity extends Activity {
 
     // pacote, nome, cor
     private static final String[][] BRANDS = {
             {"com.teamsmart.videomanager.tv", "SmartTube", "#E53935"},
-            {"com.google.android.youtube.tv", "YouTube", "#FF0033"},
-            {"com.google.android.youtube", "YouTube", "#FF0033"},
     };
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -279,7 +277,7 @@ public class MainActivity extends Activity {
                 }));
             }
             if (row.getChildCount() == (updateAvail ? 1 : 0)) {
-                row.addView(Ui.tile(this, "YouTube não encontrado\nInstale o SmartTube", Color.parseColor("#E53935"), null, false, 360, 203,
+                row.addView(Ui.tile(this, "SmartTube não encontrado\nInstale o app", Color.parseColor("#E53935"), null, false, 360, 203,
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {

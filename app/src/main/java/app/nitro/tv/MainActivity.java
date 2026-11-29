@@ -12,6 +12,7 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
+import android.provider.Settings;
 import android.os.Looper;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -41,7 +42,7 @@ public class MainActivity extends Activity {
     };
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private LinearLayout row;
+    private LinearLayout row, row2;
     private TextView greeting;
     private GradientDrawable glowBg;
     private int glowColor = 0xFFE53935;
@@ -185,11 +186,20 @@ public class MainActivity extends Activity {
 
         FrameLayout mid = new FrameLayout(this);
         mid.setClipChildren(false);
+        LinearLayout stack = new LinearLayout(this);
+        stack.setOrientation(LinearLayout.VERTICAL);
+        stack.setClipChildren(false);
         row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setClipChildren(false);
-        row.setPadding(Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 16));
-        mid.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.START));
+        row.setPadding(Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 8));
+        row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        row2.setClipChildren(false);
+        row2.setPadding(Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 16));
+        stack.addView(row);
+        stack.addView(row2);
+        mid.addView(stack, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.START));
         col.addView(mid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         setContentView(root);
@@ -246,7 +256,9 @@ public class MainActivity extends Activity {
     private void fill() {
         View cf = getCurrentFocus();
         int fi = (cf != null && cf.getParent() == row) ? row.indexOfChild(cf) : -1;
+        int fi2 = (cf != null && cf.getParent() == row2) ? row2.indexOfChild(cf) : -1;
         row.removeAllViews();
+        row2.removeAllViews();
 
         if (updateAvail) {
             View u = Ui.tile(this, "Atualização disponível\nToque para instalar", Ui.AMBER, null, false, 220, 203, new View.OnClickListener() {
@@ -286,8 +298,33 @@ public class MainActivity extends Activity {
                         }));
             }
         }
+        // básico do sistema
+        row2.addView(Ui.tile(this, "Configurações", Ui.SURFACE2, null, false, 176, 99, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                open(new Intent(Settings.ACTION_SETTINGS));
+            }
+        }));
+        final Apps.App files = findFiles();
+        row2.addView(Ui.tile(this, "Arquivos", Ui.SURFACE2, files != null ? files.img : null, false, 176, 99, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (files != null) open(files.launch);
+                else open(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE));
+            }
+        }));
+        final Apps.App store = findPkg("com.android.vending");
+        if (store != null) {
+            row2.addView(Ui.tile(this, "Play Store", Ui.SURFACE2, store.img, false, 176, 99, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    open(store.launch);
+                }
+            }));
+        }
+
         // botão fixo: busca e instala a atualização
-        View upd = Ui.tile(this, "Buscar atualização", Ui.SURFACE2, null, false, 200, 203, new View.OnClickListener() {
+        View upd = Ui.tile(this, "Buscar atualização", Ui.SURFACE2, null, false, 176, 99, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 Toast.makeText(MainActivity.this, "Verificando...", Toast.LENGTH_SHORT).show();
@@ -305,13 +342,40 @@ public class MainActivity extends Activity {
                 });
             }
         });
-        row.addView(upd);
+        row2.addView(upd);
         if (fi >= 0 && row.getChildCount() > 0) row.getChildAt(Math.min(fi, row.getChildCount() - 1)).requestFocus();
+        else if (fi2 >= 0) row2.getChildAt(Math.min(fi2, row2.getChildCount() - 1)).requestFocus();
         if (getCurrentFocus() == null) focusFirst();
+    }
+
+    private void open(Intent i) {
+        try {
+            startActivity(i);
+        } catch (Throwable t) {
+            Toast.makeText(this, "Não foi possível abrir", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private Apps.App findPkg(String pkg) {
+        if (apps == null) return null;
+        for (Apps.App a : apps) if (a.pkg.equals(pkg)) return a;
+        return null;
+    }
+
+    private Apps.App findFiles() {
+        if (apps == null) return null;
+        for (Apps.App a : apps) {
+            String l = a.label.toLowerCase();
+            if (a.pkg.equals("com.teamsmart.videomanager.tv")) continue;
+            if (l.contains("arquivo") || l.contains("file") || l.contains("explor") || l.contains("gerenciador de")
+                    || a.pkg.contains("documentsui") || a.pkg.contains("filemanager")) return a;
+        }
+        return null;
     }
 
     private void focusFirst() {
         if (row.getChildCount() > 0) row.getChildAt(0).requestFocus();
+        else if (row2.getChildCount() > 0) row2.getChildAt(0).requestFocus();
     }
 
     /** Ao voltar para a home, fecha apps em segundo plano para sobrar RAM ao YouTube. */

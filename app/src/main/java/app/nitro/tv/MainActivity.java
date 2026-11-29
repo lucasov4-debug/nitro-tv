@@ -45,9 +45,10 @@ public class MainActivity extends Activity {
     // pacote, nome, cor
     private static final String[][] BRANDS = {
             {"com.netflix.ninja", "Netflix", "#E50914"},
-            {"com.google.android.youtube.tv", "YouTube", "#FF0033"},
-            {"com.google.android.youtube.tvunplugged", "YouTube TV", "#FF0033"},
             {"com.teamsmart.videomanager.tv", "SmartTube", "#E53935"},
+            {"com.google.android.youtube.tv", "YouTube", "#FF0033"},
+            {"com.google.android.youtube", "YouTube", "#FF0033"},
+            {"com.google.android.youtube.tvunplugged", "YouTube TV", "#FF0033"},
             {"com.amazon.amazonvideo.livingroom", "Prime Video", "#00A8E1"},
             {"com.disney.disneyplus", "Disney+", "#113CCF"},
             {"com.globo.globotv", "Globoplay", "#E8344E"},
@@ -121,14 +122,14 @@ public class MainActivity extends Activity {
         fillSystem();
         fillTv();
         rescan();
-        Updater.check(this, new Updater.Cb() {
+        if (!Perf.lite) Updater.check(this, new Updater.Cb() {
             @Override
             public void done(boolean available) {
                 updateAvail = available;
                 if (available) fillTv();
             }
         });
-        Channels.load(this, false, new Runnable() {
+        if (!Perf.lite) Channels.load(this, false, new Runnable() {
             @Override
             public void run() {
                 fillTv();
@@ -148,6 +149,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         updateRam();
+        if (Perf.lite) freeMemory();
         int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         greeting.setText(h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite");
     }
@@ -344,10 +346,21 @@ public class MainActivity extends Activity {
         for (String[] br : BRANDS) {
             final Apps.App a = byPkg.get(br[0]);
             if (a == null) continue;
+            if (Perf.lite && !br[1].contains("YouTube") && !br[1].equals("SmartTube")) continue;
             used.add(a.pkg);
-            secStream.row.addView(Ui.tile(this, br[1], Color.parseColor(br[2]), a.img, a.banner, 208, 117, launcher(a)));
+            secStream.row.addView(Ui.tile(this, br[1], Color.parseColor(br[2]), a.img, a.banner,
+                    Perf.lite ? 240 : 208, Perf.lite ? 135 : 117, launcher(a)));
         }
-        for (String[] sc : SHORTCUTS) {
+        if (Perf.lite && secStream.row.getChildCount() == 0) {
+            secStream.row.addView(Ui.tile(this, "YouTube não encontrado\nInstale o SmartTube", Color.parseColor("#E53935"), null, false, 240, 135,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            Toast.makeText(MainActivity.this, "Baixe o SmartTube (smarttube.app) pelo Downloader", Toast.LENGTH_LONG).show();
+                        }
+                    }));
+        }
+        for (String[] sc : (Perf.lite ? new String[0][] : SHORTCUTS)) {
             Apps.App found = null;
             for (int k = 3; k < sc.length && found == null; k++) found = byPkg.get(sc[k]);
             final Apps.App fa = found;
@@ -403,6 +416,15 @@ public class MainActivity extends Activity {
         secHero.row.removeAllViews();
         secTv.row.removeAllViews();
         List<Channels.Item> it = Channels.items;
+
+        if (Perf.lite) {
+            secTv.show(false);
+            secHero.row.addView(memoryCard());
+            updateRam();
+            restore(secHero.row, fh);
+            if (getCurrentFocus() == null) focusFirst();
+            return;
+        }
 
         if (updateAvail) {
             View u = Ui.tile(this, "Atualização disponível\nToque para instalar", Ui.AMBER, null, false, 200, 150, new View.OnClickListener() {
@@ -570,7 +592,7 @@ public class MainActivity extends Activity {
         ((TextView) ((FrameLayout) r.getChildAt(0)).getChildAt(0)).setTextColor(0xFF0A0F24);
         r.addView(Ui.tile(this, "Configurações", Ui.SURFACE2, null, false, 176, 99, intentClick(Settings.ACTION_SETTINGS)));
         r.addView(Ui.tile(this, "Wi-Fi", Ui.SURFACE2, null, false, 176, 99, intentClick(Settings.ACTION_WIFI_SETTINGS)));
-        r.addView(Ui.tile(this, Perf.lite ? "Modo leve: ligado" : "Modo leve: desligado", Ui.SURFACE2, null, false, 176, 99, new View.OnClickListener() {
+        r.addView(Ui.tile(this, Perf.lite ? "Modo mínimo: ligado" : "Modo mínimo: desligado", Ui.SURFACE2, null, false, 176, 99, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 prefs.edit().putInt("lite", Perf.lite ? 0 : 1).apply();
@@ -643,6 +665,26 @@ public class MainActivity extends Activity {
                 return;
             }
         }
+    }
+
+    private long lastFree;
+
+    /** Modo mínimo: ao voltar para a home, fecha apps em segundo plano para sobrar RAM ao YouTube. */
+    private void freeMemory() {
+        long now = System.currentTimeMillis();
+        if (now - lastFree < 20000 || apps == null) return;
+        lastFree = now;
+        final List<Apps.App> l = apps;
+        final ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    for (Apps.App a : l) am.killBackgroundProcesses(a.pkg);
+                } catch (Throwable ignored) {
+                }
+            }
+        }, "nitro-free").start();
     }
 
     private void updateRam() {

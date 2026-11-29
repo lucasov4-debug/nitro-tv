@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
     };
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private LinearLayout row, row2;
+    private LinearLayout row, row2, row3;
     private TextView greeting;
     private GradientDrawable glowBg;
     private int glowColor = 0xFFE53935;
@@ -197,8 +197,18 @@ public class MainActivity extends Activity {
         row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.setClipChildren(false);
         row2.setPadding(Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 16));
+        row3 = new LinearLayout(this);
+        row3.setOrientation(LinearLayout.HORIZONTAL);
+        row3.setClipChildren(false);
+        row3.setPadding(Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 16));
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipChildren(false);
+        hs.setClipToPadding(false);
+        hs.addView(row3);
         stack.addView(row);
         stack.addView(row2);
+        stack.addView(hs, new LinearLayout.LayoutParams(Ui.dp(this, 1100), ViewGroup.LayoutParams.WRAP_CONTENT));
         mid.addView(stack, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.START));
         col.addView(mid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -272,12 +282,10 @@ public class MainActivity extends Activity {
         }
 
         if (apps != null) {
-            Map<String, Apps.App> byPkg = new HashMap<String, Apps.App>();
-            for (Apps.App a : apps) byPkg.put(a.pkg, a);
-            for (String[] br : BRANDS) {
-                final Apps.App a = byPkg.get(br[0]);
-                if (a == null) continue;
-                row.addView(Ui.tile(this, br[1], Color.parseColor(br[2]), a.img, a.banner, 360, 203, new View.OnClickListener() {
+            final Apps.App st = findSmart();
+            if (st != null) {
+                final Apps.App a = st;
+                row.addView(Ui.tile(this, "SmartTube", Color.parseColor("#E53935"), a.img, a.banner, 360, 203, new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         try {
@@ -323,6 +331,20 @@ public class MainActivity extends Activity {
             }));
         }
 
+        // todos os apps instalados
+        row3.removeAllViews();
+        if (apps != null) {
+            for (final Apps.App a : apps) {
+                if (a.pkg.equals(getPackageName()) || a == findSmart()) continue;
+                row3.addView(Ui.tile(this, a.label, Ui.SURFACE, a.img, false, 176, 99, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        open(a.launch);
+                    }
+                }));
+            }
+        }
+
         // botão fixo: busca e instala a atualização
         View upd = Ui.tile(this, "Buscar atualização", Ui.SURFACE2, null, false, 176, 99, new View.OnClickListener() {
             @Override
@@ -356,6 +378,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    private Apps.App findSmart() {
+        if (apps == null) return null;
+        for (Apps.App a : apps) {
+            String l = a.label.toLowerCase(), p = a.pkg.toLowerCase();
+            if (l.contains("smarttube") || l.contains("smart tube") || p.contains("smarttube") || p.contains("teamsmart") || p.contains("liskovsoft")) return a;
+        }
+        return null;
+    }
+
     private Apps.App findPkg(String pkg) {
         if (apps == null) return null;
         for (Apps.App a : apps) if (a.pkg.equals(pkg)) return a;
@@ -366,7 +397,7 @@ public class MainActivity extends Activity {
         if (apps == null) return null;
         for (Apps.App a : apps) {
             String l = a.label.toLowerCase();
-            if (a.pkg.equals("com.teamsmart.videomanager.tv")) continue;
+            if (a == findSmart()) continue;
             if (l.contains("arquivo") || l.contains("file") || l.contains("explor") || l.contains("gerenciador de")
                     || a.pkg.contains("documentsui") || a.pkg.contains("filemanager")) return a;
         }

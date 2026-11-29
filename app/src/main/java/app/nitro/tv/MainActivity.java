@@ -690,10 +690,9 @@ public class MainActivity extends Activity {
     private void updateRam() {
         if (memPct == null || memBar == null) return;
         try {
-            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-            am.getMemoryInfo(mi);
-            float used = mi.totalMem > 0 ? 1f - (float) mi.availMem / mi.totalMem : 0f;
+            long[] m = Perf.mem(this);
+            float used = m[0] > 0 ? 1f - (float) m[1] / m[0] : 0f;
+            used = Math.max(0f, Math.min(1f, used));
             memPct.setText(Math.round(used * 100) + "% em uso");
             memBar.frac = used;
             memBar.invalidate();

@@ -82,19 +82,14 @@ public class TurboActivity extends Activity {
     }
 
     private long avail() {
-        ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-        ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-        am.getMemoryInfo(mi);
-        return mi.availMem;
+        return Perf.mem(this)[1] << 20;
     }
 
     private void refresh() {
-        ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-        ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-        am.getMemoryInfo(mi);
-        long total = mi.totalMem >> 20, free = mi.availMem >> 20;
+        long[] m = Perf.mem(this);
+        long total = m[0], free = m[1];
         info.setText("Memória: " + (total - free) + " MB usados de " + total + " MB  (" + free + " MB livres)");
-        bar.frac = total > 0 ? (float) (total - free) / total : 0f;
+        bar.frac = total > 0 ? Math.max(0f, Math.min(1f, (float) (total - free) / total)) : 0f;
         bar.invalidate();
     }
 

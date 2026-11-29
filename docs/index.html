@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>nitro.</title>
+<style>
+html,body{margin:0;height:100%;background:#0A0F24;color:#F2F4FF;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
+#h{padding:28px 48px 0;overflow:hidden}
+#logo{float:left;font-size:40px;font-weight:bold;letter-spacing:-1px}
+#logo b{color:#FFB43B}
+#t{float:right;text-align:right;font-size:40px;font-weight:200}
+#d{display:block;font-size:14px;color:#8B93B8}
+#g{clear:both;padding:30px 42px}
+a.t{display:inline-block;vertical-align:top;width:268px;height:150px;margin:0 12px 24px;background:#151C3A;color:#F2F4FF;text-decoration:none;border:4px solid #151C3A;text-align:center}
+a.t span{display:block;font-size:26px;font-weight:bold;padding-top:52px}
+a.t i{display:block;font-size:13px;font-style:normal;color:#8B93B8;padding-top:6px}
+a.big{width:420px}
+a.t:focus,a.t.on{border-color:#FFB43B;background:#222B57;outline:none}
+</style></head><body>
+<div id="h"><div id="logo">nitro<b>.</b></div><div id="t"><span id="c"></span><span id="d"></span></div></div>
+<div id="g">
+<a class="t big" href="http://m.youtube.com/" style="background:#B71C1C;border-color:#B71C1C"><span>YouTube</span><i>abrir no navegador</i></a>
+<a class="t" href="http://www.twitch.tv/" style="background:#5B3BB5;border-color:#5B3BB5"><span>Twitch</span></a>
+<a class="t" href="http://kick.com/" style="background:#2E7D32;border-color:#2E7D32"><span>Kick</span></a>
+<a class="t" href="http://globoplay.globo.com/"><span>Globoplay</span></a>
+<a class="t" href="http://www.google.com.br/"><span>Google</span></a>
+<a class="t" href="http://g1.globo.com/"><span>G1</span><i>notícias</i></a>
+<a class="t" href="http://www.ge.globo.com/"><span>ge</span><i>esportes</i></a>
+</div>
+<script>
+(function(){
+var w=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'],
+m=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function p(n){return n<10?'0'+n:n}
+function tick(){var n=new Date();document.getElementById('c').innerHTML=p(n.getHours())+':'+p(n.getMinutes());
+document.getElementById('d').innerHTML=w[n.getDay()]+', '+n.getDate()+' de '+m[n.getMonth()]}
+tick();setInterval(tick,30000);
+var L=document.getElementsByTagName('a'),i=0;
+function go(k){if(k<0)k=0;if(k>=L.length)k=L.length-1;i=k;L[i].focus()}
+function near(dir){var c=L[i],cr=c.getBoundingClientRect(),b=-1,bd=1e9;
+for(var k=0;k<L.length;k++){if(k==i)continue;var r=L[k].getBoundingClientRect(),dx=r.left-cr.left,dy=r.top-cr.top,ok=0,d;
+if(dir==37&&dy>-20&&dy<20&&dx<0){ok=1;d=-dx}
+if(dir==39&&dy>-20&&dy<20&&dx>0){ok=1;d=dx}
+if(dir==38&&dy<-20){ok=1;d=-dy*10+Math.abs(dx)}
+if(dir==40&&dy>20){ok=1;d=dy*10+Math.abs(dx)}
+if(ok&&d<bd){bd=d;b=k}}
+if(b>=0)go(b)}
+document.onkeydown=function(e){e=e||window.event;var k=e.keyCode;
+if(k>=37&&k<=40){near(k);return false}};
+go(0);
+})();
+</script></body></html>
